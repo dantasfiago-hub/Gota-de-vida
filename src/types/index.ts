@@ -45,9 +45,7 @@ export interface Campaign {
   status: CampaignStatus;
   goal: number;
   interested: string[]; // ids de usuários
-  /** campanha coletiva: turma, empresa, grupo ou instituição organizadora */
   group?: string;
-  /** participantes fictícios já inscritos (demo), somados aos interessados reais */
   baseParticipants?: number;
 }
 

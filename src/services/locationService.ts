@@ -29,7 +29,6 @@ export function sortByDistance(list: Hemocenter[], from: Coords): (Hemocenter & 
   return list.map((h) => ({ ...h, km: distanceKm(from, { lat: h.lat, lng: h.lng }) })).sort((a, b) => a.km - b.km);
 }
 
-/** Abre o app de mapas do aparelho. Futuro: substituir por <MapView> (react-native-maps). */
 export async function openInMaps(h: Hemocenter): Promise<boolean> {
   const url = `https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lng}`;
   try {

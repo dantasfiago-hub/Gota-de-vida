@@ -8,7 +8,6 @@ interface Props<T extends string> {
   value: T | null;
   onChange: (v: T) => void;
   error?: string;
-  /** quando true, as opções rolam horizontalmente em vez de quebrar linha */
   scroll?: boolean;
 }
 

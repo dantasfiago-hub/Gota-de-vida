@@ -5,10 +5,6 @@ import { onlyDigits } from '@/utils/masks';
 import { delay, load, save, remove } from './storage';
 import type { RegisterInput } from '@/utils/validators';
 
-/**
- * Camada de autenticação SIMULADA. Para produção, substituir por Supabase Auth
- * (signInWithPassword / signUp / signOut) mantendo esta mesma interface.
- */
 const USERS_KEY = 'users';
 const SESSION_KEY = 'session';
 
@@ -37,7 +33,6 @@ export async function login(identifier: string, password: string): Promise<User>
   const id = identifier.trim().toLowerCase();
   const digits = onlyDigits(identifier);
   const user = users.find((u) => u.email.toLowerCase() === id || (digits.length === 11 && onlyDigits(u.cpf) === digits));
-  // mensagem genérica: não revela se o usuário existe
   if (!user || user.passwordHash !== demoHash(password)) {
     throw new Error('E-mail/CPF ou senha incorretos.');
   }

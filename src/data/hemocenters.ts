@@ -1,9 +1,5 @@
 import type { Hemocenter } from '@/types';
 
-/**
- * DADOS DEMONSTRATIVOS. Nomes, endereços e contatos são FICTÍCIOS e não representam
- * instituições reais. Substituir por dados oficiais quando houver integração autorizada.
- */
 export const hemocenters: Hemocenter[] = [
   {
     id: 'h1',

@@ -1,6 +1,5 @@
 import type { Campaign } from '@/types';
 
-/** Participantes = inscritos de base (demo) + interessados reais registrados no app. */
 export function participantCount(c: Campaign): number {
   return (c.baseParticipants ?? 0) + c.interested.length;
 }

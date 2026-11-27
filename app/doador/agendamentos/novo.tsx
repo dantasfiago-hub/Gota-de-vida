@@ -50,7 +50,6 @@ export default function NovoAgendamento() {
     if (hemoId) setTaken(await api.takenSlots(hemoId, iso));
   };
 
-  // disponibilidade simulada: dias úteis nos próximos 60 dias
   const isAvailable = (iso: string) => {
     const wd = weekdayShort(iso);
     const limit = new Date(); limit.setDate(limit.getDate() + 60);

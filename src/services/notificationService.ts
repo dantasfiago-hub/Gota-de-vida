@@ -1,11 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
-/**
- * Estrutura preparada para notificações (Expo Notifications).
- * Privacidade: o canal Android usa visibilidade PRIVATE na tela de bloqueio e os textos
- * enviados NÃO devem conter dados de saúde ou resultados de exames.
- */
 export async function setupNotifications(): Promise<void> {
   try {
     Notifications.setNotificationHandler({
@@ -26,7 +21,7 @@ export async function setupNotifications(): Promise<void> {
       });
     }
   } catch {
-    // ambientes sem suporte (ex.: Expo Go em alguns recursos) não devem quebrar o app
+    
   }
 }
 
@@ -41,7 +36,6 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
-/** Lembrete local genérico (sem informações médicas). */
 export async function scheduleAppointmentReminder(dateIso: string, time: string): Promise<boolean> {
   try {
     const ok = await requestNotificationPermission();

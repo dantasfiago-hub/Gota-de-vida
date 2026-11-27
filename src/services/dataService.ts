@@ -178,7 +178,6 @@ export async function listAnnouncements(): Promise<Announcement[]> {
     { id: 'an1', title: 'Comunicado de exemplo', body: 'Mensagem demonstrativa do hemocentro.', createdAt: todayIso() },
   ]);
 }
-/** Envia o comunicado como notificação para todos os doadores (genérico, sem dados de saúde). */
 export async function broadcastAnnouncement(title: string, body: string): Promise<number> {
   await delay(400);
   const list = await listAnnouncements();

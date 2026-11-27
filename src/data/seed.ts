@@ -1,7 +1,6 @@
 import type { Appointment, AppNotification, Campaign, Donation, Exam, User, BloodNeeds } from '@/types';
 import { demoHash, isoPlus } from '@/utils/format';
 
-/** Contas demonstrativas. Senha de ambas: demo1234 (hash simples; NÃO é segurança real). */
 export const DEMO_PASSWORD = 'demo1234';
 
 export const seedUsers: User[] = [
@@ -9,7 +8,7 @@ export const seedUsers: User[] = [
     id: 'u_donor',
     role: 'donor',
     name: 'João Silva (demo)',
-    cpf: '529.982.247-25', // CPF de teste com dígitos válidos, sem titular conhecido
+    cpf: '529.982.247-25', 
     birthDate: '15/03/1998',
     email: 'doador@demo.app',
     phone: '(84) 90000-0001',
