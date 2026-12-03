@@ -6,13 +6,7 @@
     "orientation": "portrait",
     "scheme": "gotadevida",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#C62828"
-    },
     "ios": {
       "supportsTablet": false,
       "icon": "./assets/icon.png",
@@ -20,7 +14,6 @@
     },
     "android": {
       "package": "br.ufrn.gotadevida",
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#C62828"
@@ -43,6 +36,14 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Usamos sua localização para encontrar hemocentros próximos."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#C62828",
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 240
         }
       ]
     ],
