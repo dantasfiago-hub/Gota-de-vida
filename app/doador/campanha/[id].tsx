@@ -10,9 +10,8 @@ import { useAsync } from '@/hooks/useAsync';
 import { useAuth } from '@/contexts/AuthContext';
 import * as api from '@/services/dataService';
 import { colors } from '@/theme';
-import { formatDate } from '@/utils/format';
 import { campaignTone } from '@/utils/status';
-import { participantCount, progressPct } from '@/utils/campaign';
+import { formatPeriod, participantCount, progressPct } from '@/utils/campaign';
 
 export default function CampanhaDetalhe() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,7 +63,7 @@ export default function CampanhaDetalhe() {
         <Text style={styles.title}>{c.title}</Text>
         <Text style={styles.org}>{h?.name ?? 'Hemocentro'}</Text>
         <Row icon={<MapPin size={16} color={colors.primary} />} text={`${c.location} · ${c.city}`} />
-        <Row icon={<CalIcon size={16} color={colors.primary} />} text={formatDate(c.date)} />
+        <Row icon={<CalIcon size={16} color={colors.primary} />} text={formatPeriod(c)} />
         <Row icon={<Clock size={16} color={colors.primary} />} text={c.time} />
       </Card>
       <Card>

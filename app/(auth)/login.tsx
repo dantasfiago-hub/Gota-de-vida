@@ -9,6 +9,8 @@ import { Card } from '@/components/cards/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { colors } from '@/theme';
 import { maskCpf } from '@/utils/masks';
+import { USE_SUPABASE } from '@/services/config';
+import { requestPasswordReset } from '@/services/authService';
 import type { Role } from '@/types';
 
 export default function Login() {
@@ -56,11 +58,19 @@ export default function Login() {
     }
   };
 
-  const forgot = () =>
-    Alert.alert(
-      'Recuperar senha',
-      'Nesta versão demonstrativa não há envio de e-mail. Em produção, o link de redefinição seria enviado pelo serviço de autenticação (ex.: Supabase Auth).',
+  const forgot = () => {
+    if (!USE_SUPABASE) {
+      Alert.alert('Recuperar senha', 'Nesta versão demonstrativa não há envio de e-mail. Com o Supabase configurado, o link de redefinição é enviado por e-mail.');
+      return;
+    }
+    if (!identifier.includes('@')) {
+      Alert.alert('Recuperar senha', 'Digite seu e-mail no campo acima e toque em "Esqueci minha senha" de novo.');
+      return;
+    }
+    requestPasswordReset(identifier).finally(() =>
+      Alert.alert('Recuperar senha', 'Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.'),
     );
+  };
 
   return (
     <Screen back>
@@ -85,6 +95,7 @@ export default function Login() {
         </Pressable>
       </View>
 
+      {!USE_SUPABASE ? (
       <Card style={{ marginTop: 20, backgroundColor: colors.primarySoft }}>
         <Text style={styles.demoTitle}>Contas de demonstração</Text>
         <Text style={styles.demoText}>Autenticação simulada, sem segurança real. Senha das contas demo: demo1234</Text>
@@ -93,6 +104,7 @@ export default function Login() {
           <Button small variant="outline" title="Entrar como funcionário do hemocentro" loading={demoLoading === 'admin'} disabled={!!demoLoading} onPress={() => demo('admin')} />
         </View>
       </Card>
+      ) : null}
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
-import type { Appointment, AppNotification, Campaign, Donation, Exam, User, BloodNeeds } from '@/types';
+import type { Appointment, AppNotification, Campaign, Donation, Exam, User, BloodNeeds, NeedsByHemocenter } from '@/types';
 import { demoHash, isoPlus } from '@/utils/format';
 
+/** Contas demonstrativas. Senha de ambas: demo1234 (hash simples; NÃO é segurança real). */
 export const DEMO_PASSWORD = 'demo1234';
 
 export const seedUsers: User[] = [
@@ -8,7 +9,7 @@ export const seedUsers: User[] = [
     id: 'u_donor',
     role: 'donor',
     name: 'João Silva (demo)',
-    cpf: '529.982.247-25', 
+    cpf: '529.982.247-25', // CPF de teste com dígitos válidos, sem titular conhecido
     birthDate: '15/03/1998',
     email: 'doador@demo.app',
     phone: '(84) 90000-0001',
@@ -152,13 +153,15 @@ export const seedNotifications = (): AppNotification[] => [
   { id: 'n4', userId: 'u_donor', kind: 'comunicado', title: 'Comunicado do hemocentro', body: 'Mensagem demonstrativa: obrigado por apoiar a doação de sangue.', createdAt: isoPlus(-8), read: true },
 ];
 
-export const seedNeeds: BloodNeeds = {
-  'A+': 'Estável',
-  'A-': 'Atenção',
-  'B+': 'Estável',
-  'B-': 'Atenção',
-  'AB+': 'Estável',
-  'AB-': 'Atenção',
-  'O+': 'Atenção',
-  'O-': 'Crítico',
+const allStable: BloodNeeds = {
+  'A+': 'Estável', 'A-': 'Estável', 'B+': 'Estável', 'B-': 'Estável',
+  'AB+': 'Estável', 'AB-': 'Estável', 'O+': 'Estável', 'O-': 'Estável',
+};
+
+/** Estoque fictício de cada unidade (ids de hemocenters.ts). */
+export const seedNeeds: NeedsByHemocenter = {
+  h1: { ...allStable, 'A-': 'Atenção', 'B-': 'Atenção', 'AB-': 'Atenção', 'O+': 'Atenção', 'O-': 'Crítico' },
+  h2: { ...allStable, 'O-': 'Atenção', 'B+': 'Atenção' },
+  h3: { ...allStable, 'O+': 'Crítico', 'A+': 'Atenção', 'O-': 'Atenção' },
+  h4: { ...allStable },
 };

@@ -9,3 +9,4 @@ web-build/
 .env.*
 npm-debug.*
 .DS_Store
+!.env.example

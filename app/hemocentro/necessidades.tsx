@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen, ErrorState, Loading } from '@/components/layout/Screen';
 import { Card } from '@/components/cards/Card';
 import { Button } from '@/components/common/Button';
 import { ModalSheet } from '@/components/common/ModalSheet';
+import { Chips } from '@/components/forms/Chips';
 import { useAsync } from '@/hooks/useAsync';
+import { useAuth } from '@/contexts/AuthContext';
 import * as api from '@/services/dataService';
 import { colors } from '@/theme';
 import { NEED_COLORS } from '@/utils/status';
@@ -17,19 +19,38 @@ const LEVELS: NeedLevel[] = ['Estável', 'Atenção', 'Crítico'];
 
 export default function Necessidades() {
   const [sel, setSel] = useState<T | null>(null);
-  const [needs, setNeeds] = useState<BloodNeeds | null>(null);
-  const { data, loading, error, reload } = useAsync(() => api.getNeeds(), []);
-  const current = needs ?? data;
+  const { user } = useAuth();
+  const [hemoId, setHemoId] = useState<string>(user?.hemocenterId ?? '');
+  const { data, loading, error, reload } = useAsync(async () => {
+    const [hemos, all] = await Promise.all([api.listHemocenters(), api.getAllNeeds()]);
+    return { hemos, all };
+  }, []);
+  const [edited, setEdited] = useState<Record<string, BloodNeeds>>({});
+  useEffect(() => {
+    if (!hemoId && data?.hemos.length) setHemoId(data.hemos[0].id);
+  }, [data, hemoId]);
+  const current: BloodNeeds | undefined = edited[hemoId] ?? data?.all[hemoId];
+  const hemo = data?.hemos.find((h) => h.id === hemoId);
 
   const choose = async (level: NeedLevel) => {
     if (!sel) return;
-    setNeeds(await api.setNeed(sel, level));
+    const updated = await api.setNeed(hemoId, sel, level);
+    setEdited((e) => ({ ...e, [hemoId]: updated }));
     setSel(null);
   };
 
   return (
     <Screen back title="Necessidades de sangue">
       <Text style={styles.notice}>Níveis demonstrativos, até que exista integração com informações oficiais do hemocentro.</Text>
+      {data ? (
+        <Chips
+          label="Unidade"
+          scroll
+          options={data.hemos.map((h) => h.name)}
+          value={hemo?.name ?? null}
+          onChange={(n) => { const h = data.hemos.find((x) => x.name === n); if (h) setHemoId(h.id); }}
+        />
+      ) : null}
       {loading && !current ? <Loading /> : error || !current ? <ErrorState message={error ?? 'Erro'} onRetry={reload} /> : (
         <>
           <View style={styles.grid}>

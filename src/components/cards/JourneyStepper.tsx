@@ -5,6 +5,7 @@ import { colors } from '@/theme';
 
 export interface JourneyStep { label: string; done: boolean }
 
+/** Jornada do doador: Descobrir → Agendar → Doar → Acompanhar → Resultados. O primeiro passo pendente fica destacado. */
 export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
   const currentIdx = steps.findIndex((s) => !s.done);
   return (

@@ -37,7 +37,7 @@ src/
   components/             Button, Input, Chips, Card, Calendar, Screen, ModalSheet...
   contexts/               AuthContext
   data/                   dados fictícios (seed)
-  services/               camada simulada (AsyncStorage) — trocar por API/Supabase
+  services/               *.local = demonstração (SQLite local); *.supabase = backend real (veja supabase/README.md)
   utils/ theme/ types/ hooks/
 ```
 

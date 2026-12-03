@@ -5,7 +5,7 @@ import { Badge, Card } from './Card';
 import { Button } from '@/components/common/Button';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { colors } from '@/theme';
-import { formatDate } from '@/utils/format';
+import { formatPeriod } from '@/utils/campaign';
 import { campaignTone } from '@/utils/status';
 import { participantCount, progressPct } from '@/utils/campaign';
 import type { Campaign } from '@/types';
@@ -29,7 +29,7 @@ export function CampaignCard({ campaign: c, hemocenterName, onDetails, onSchedul
       {c.group ? <View style={{ marginBottom: 8 }}><Badge text={`Campanha coletiva · ${c.group}`} tone="blue" /></View> : null}
       <View style={styles.meta}><MapPin size={14} color={colors.primary} /><Text style={styles.metaText}>{c.location} · {c.city}</Text></View>
       <View style={styles.metaRow}>
-        <View style={styles.meta}><CalIcon size={14} color={colors.primary} /><Text style={styles.metaText}>{formatDate(c.date)}</Text></View>
+        <View style={styles.meta}><CalIcon size={14} color={colors.primary} /><Text style={styles.metaText}>{formatPeriod(c)}</Text></View>
         <View style={styles.meta}><Clock size={14} color={colors.primary} /><Text style={styles.metaText}>{c.time}</Text></View>
       </View>
       <Text style={styles.desc} numberOfLines={2}>{c.description}</Text>

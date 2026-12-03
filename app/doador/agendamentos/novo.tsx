@@ -13,8 +13,8 @@ import { scheduleAppointmentReminder } from '@/services/notificationService';
 import { colors } from '@/theme';
 import { formatDate, weekdayShort } from '@/utils/format';
 import { APPOINTMENT_DISCLAIMER } from '@/utils/status';
+import { SLOTS } from '@/utils/slots';
 
-const SLOTS = ['07:30', '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30', '15:00'];
 
 export default function NovoAgendamento() {
   const router = useRouter();
@@ -50,6 +50,7 @@ export default function NovoAgendamento() {
     if (hemoId) setTaken(await api.takenSlots(hemoId, iso));
   };
 
+  // disponibilidade simulada: dias úteis nos próximos 60 dias
   const isAvailable = (iso: string) => {
     const wd = weekdayShort(iso);
     const limit = new Date(); limit.setDate(limit.getDate() + 60);

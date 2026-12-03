@@ -3,11 +3,14 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Search } from 'lucide-react-native';
 import { Screen, EmptyState, ErrorState, Loading } from '@/components/layout/Screen';
 import { Badge, Card } from '@/components/cards/Card';
+import { ModalSheet } from '@/components/common/ModalSheet';
 import { Chips } from '@/components/forms/Chips';
 import { useAsync } from '@/hooks/useAsync';
 import * as api from '@/services/dataService';
 import { listUsers } from '@/services/authService';
 import { colors } from '@/theme';
+import { formatDate } from '@/utils/format';
+import type { Donation, User } from '@/types';
 
 const FILTERS = ['Todos', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
@@ -17,13 +20,15 @@ const maskPhone = (p: string) => p.replace(/\d(?=\d{4})/g, '•');
 export default function Doadores() {
   const [q, setQ] = useState('');
   const [bt, setBt] = useState<(typeof FILTERS)[number]>('Todos');
+  const [sel, setSel] = useState<User | null>(null);
   const { data, loading, error, reload } = useAsync(async () => {
-    const [users, donations] = await Promise.all([listUsers(), api.listDonations()]);
-    return users.filter((u) => u.role === 'donor').map((u) => ({ u, count: donations.filter((d) => d.userId === u.id).length }));
+    const [users, donations, hemos] = await Promise.all([listUsers(), api.listDonations(), api.listHemocenters()]);
+    const rows = users.filter((u) => u.role === 'donor').map((u) => ({ u, count: donations.filter((d) => d.userId === u.id).length }));
+    return { rows, donations, hemos };
   }, []);
 
   const list = useMemo(
-    () => (data ?? []).filter(({ u }) => u.name.toLowerCase().includes(q.trim().toLowerCase()) && (bt === 'Todos' || u.bloodType === bt)),
+    () => (data?.rows ?? []).filter(({ u }) => u.name.toLowerCase().includes(q.trim().toLowerCase()) && (bt === 'Todos' || u.bloodType === bt)),
     [data, q, bt],
   );
 
@@ -39,7 +44,7 @@ export default function Doadores() {
         <EmptyState title="Nenhum doador encontrado" message="Revise a busca ou os filtros." />
       ) : (
         list.map(({ u, count }) => (
-          <Card key={u.id}>
+          <Card key={u.id} onPress={() => setSel(u)} accessibilityLabel={`Ver histórico de ${u.name}`}>
             <View style={styles.row}>
               <Text style={styles.name}>{u.name}</Text>
               <Badge text={u.bloodType === 'Não sei' ? 'Tipo não informado' : u.bloodType} tone="red" />
@@ -49,7 +54,27 @@ export default function Doadores() {
           </Card>
         ))
       )}
+      <ModalSheet visible={!!sel} title={sel ? `Histórico de ${sel.name.split(' ')[0]}` : ''} onClose={() => setSel(null)}>
+        {sel ? <History donations={(data?.donations ?? []).filter((d: Donation) => d.userId === sel.id)} hemoName={(id) => data?.hemos.find((h) => h.id === id)?.name ?? 'Hemocentro'} /> : null}
+      </ModalSheet>
     </Screen>
+  );
+}
+
+function History({ donations, hemoName }: { donations: Donation[]; hemoName: (id: string) => string }) {
+  if (donations.length === 0) return <Text style={styles.muted}>Nenhuma doação registrada para este doador.</Text>;
+  return (
+    <View style={{ gap: 8 }}>
+      {[...donations].sort((a, b) => (a.date < b.date ? 1 : -1)).map((d) => (
+        <View key={d.id} style={styles.histRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name}>{formatDate(d.date)} · {d.type}</Text>
+            <Text style={styles.muted}>{hemoName(d.hemocenterId)}</Text>
+          </View>
+          <Badge text={d.status} tone={d.status === 'Registrada' ? 'green' : 'amber'} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -59,5 +84,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: 46, fontSize: 15, color: colors.text },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   muted: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
 });

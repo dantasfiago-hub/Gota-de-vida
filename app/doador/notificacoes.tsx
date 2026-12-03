@@ -36,7 +36,7 @@ export default function Notificacoes() {
   const readAll = async () => { await api.markAllRead(user!.id); await reload(); };
 
   return (
-    <Screen title="Notificações" onRefresh={reload} refreshing={loading && !!data}>
+    <Screen back title="Notificações" onRefresh={reload} refreshing={loading && !!data}>
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
       {unread > 0 ? <Button small variant="soft" title={`Marcar ${unread} como lida${unread > 1 ? 's' : ''}`} onPress={readAll} style={{ marginBottom: 12 }} /> : null}
       {loading && !data ? <Loading /> : error ? <ErrorState message={error} onRetry={reload} /> : list.length === 0 ? (

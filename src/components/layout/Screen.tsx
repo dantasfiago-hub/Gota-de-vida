@@ -10,6 +10,7 @@ interface ScreenProps {
   title?: string;
   back?: boolean;
   scroll?: boolean;
+  /** cabeçalho vermelho, como nas referências visuais */
   hero?: boolean;
   right?: React.ReactNode;
   refreshing?: boolean;
@@ -20,6 +21,7 @@ interface ScreenProps {
 export function Screen({ children, title, back, scroll = true, hero, right, refreshing, onRefresh, footer }: ScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // telas empilhadas (com botão voltar) não têm barra de abas, então respeitam a área segura inferior
   const bottomInset = back ? insets.bottom : 0;
   const header = title || back ? (
     <View style={[styles.header, hero && styles.heroHeader]}>

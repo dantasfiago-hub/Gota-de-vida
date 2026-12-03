@@ -11,7 +11,7 @@ import * as api from '@/services/dataService';
 import { colors } from '@/theme';
 import { formatDate } from '@/utils/format';
 
-export default function Doacoes() {
+export default function Historico() {
   const router = useRouter();
   const { user } = useAuth();
   const { data, loading, error, reload } = useAsync(async () => {
@@ -20,7 +20,7 @@ export default function Doacoes() {
   }, [user?.id]);
 
   return (
-    <Screen title="Minhas doações" onRefresh={reload} refreshing={loading && !!data}>
+    <Screen title="Histórico" onRefresh={reload} refreshing={loading && !!data}>
       {loading && !data ? <Loading /> : error || !data ? <ErrorState message={error ?? 'Erro'} onRetry={reload} /> : (
         <>
           <Card style={styles.summary}>
