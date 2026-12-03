@@ -1,6 +1,7 @@
 import type { Appointment, AppNotification, BloodNeeds, BloodType, Campaign, Donation, Exam, Hemocenter, NeedLevel, NeedsByHemocenter } from '@/types';
 import { BLOOD_TYPES } from '@/types';
 import { todayIso } from '@/utils/format';
+import { applyExpiry } from '@/utils/campaign';
 import { supabase } from './supabase';
 import { listUsers } from './authService.supabase';
 
@@ -13,9 +14,9 @@ function check<T>(res: { data: T | null; error: { message: string } | null }, me
 
 // ---------- Mapeamento linha do banco -> tipos do app ----------
 const toHemocenter = (r: any): Hemocenter => ({
-  id: r.id, name: r.name, address: r.address ?? '', city: r.city, phone: r.phone ?? '', hours: r.hours ?? '', email: r.email ?? '', lat: r.lat, lng: r.lng,
+  id: r.id, name: r.name, address: r.address ?? '', city: r.city, phone: r.phone ?? '', hours: r.hours ?? '', email: r.email ?? '', lat: r.lat ?? NaN, lng: r.lng ?? NaN,
 });
-const toCampaign = (r: any): Campaign => ({
+const toCampaign = (r: any): Campaign => applyExpiry({
   id: r.id,
   title: r.title,
   hemocenterId: r.hemocenter_id,
@@ -86,7 +87,10 @@ export async function saveCampaign(input: Omit<Campaign, 'id' | 'interested' | '
   }
   const res = await supabase().from('campaigns').insert(row).select(CAMPAIGN_SELECT).single();
   const created = toCampaign(check(res, 'Não foi possível criar a campanha.'));
-  if (created.status !== 'Encerrada') await notifyNewCampaign(created);
+  if (created.status !== 'Encerrada') {
+    // o aviso é secundário: se falhar, a campanha já criada não pode aparecer como erro (senão o retry duplica)
+    await notifyNewCampaign(created).catch(() => undefined);
+  }
   return created;
 }
 export async function deleteCampaign(id: string): Promise<void> {
@@ -213,8 +217,8 @@ export async function addNotification(n: Omit<AppNotification, 'id' | 'createdAt
     const { data } = await supabase().from('profiles').select('notification_prefs').eq('id', n.userId).maybeSingle();
     if (data && (data as any).notification_prefs?.[pref] === false) return;
   }
-  const { error } = await supabase().from('notifications').insert({ user_id: n.userId, kind: n.kind, title: n.title, body: n.body });
-  if (error) throw new Error('Não foi possível criar a notificação.');
+  // o aviso é secundário: uma falha aqui não deve desfazer nem acusar erro na ação que o gerou
+  await supabase().from('notifications').insert({ user_id: n.userId, kind: n.kind, title: n.title, body: n.body });
 }
 
 async function notifyNewCampaign(c: Campaign): Promise<void> {
@@ -239,6 +243,8 @@ const allStable = (): BloodNeeds => Object.fromEntries(TYPES.map((t) => [t, 'Est
 
 export async function getAllNeeds(): Promise<NeedsByHemocenter> {
   const [hemos, rows] = await Promise.all([listHemocenters(), supabase().from('blood_needs').select('*')]);
+  // sem este teste, uma falha de leitura apareceria como "tudo Estável", o que seria informação errada
+  if (rows.error) throw new Error('Não foi possível carregar o estoque de sangue.');
   const out: NeedsByHemocenter = {};
   hemos.forEach((h) => { out[h.id] = allStable(); });
   ((rows.data ?? []) as any[]).forEach((r) => { if (out[r.hemocenter_id]) out[r.hemocenter_id][r.blood_type as T] = r.level; });
@@ -273,8 +279,10 @@ export async function broadcastAnnouncement(title: string, body: string): Promis
 
 // ---------- Push remoto ----------
 /** Guarda o token do aparelho. Uma Edge Function lê esta tabela e envia o push a cada notificação nova. */
-export async function savePushToken(userId: string, token: string): Promise<void> {
-  await supabase().from('push_tokens').upsert({ token, user_id: userId, updated_at: new Date().toISOString() }, { onConflict: 'token' });
+export async function savePushToken(_userId: string, token: string): Promise<void> {
+  // função no banco: o aparelho passa a pertencer à conta que entrou agora (ver supabase/push.sql)
+  const { error } = await supabase().rpc('register_push_token', { p_token: token });
+  if (error) throw new Error('Não foi possível registrar o aparelho para notificações.');
 }
 export async function removePushToken(token: string): Promise<void> {
   await supabase().from('push_tokens').delete().eq('token', token);

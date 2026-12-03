@@ -11,9 +11,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import * as api from '@/services/dataService';
 import { scheduleAppointmentReminder } from '@/services/notificationService';
 import { colors } from '@/theme';
-import { formatDate, weekdayShort } from '@/utils/format';
+import { formatDate } from '@/utils/format';
 import { APPOINTMENT_DISCLAIMER } from '@/utils/status';
-import { SLOTS } from '@/utils/slots';
+import { isOpenOn, slotsFor } from '@/utils/slots';
 
 
 export default function NovoAgendamento() {
@@ -50,11 +50,10 @@ export default function NovoAgendamento() {
     if (hemoId) setTaken(await api.takenSlots(hemoId, iso));
   };
 
-  // disponibilidade simulada: dias úteis nos próximos 60 dias
+  // disponibilidade simulada: dias em que a unidade atende (lidos do horário de funcionamento), nos próximos 60 dias
   const isAvailable = (iso: string) => {
-    const wd = weekdayShort(iso);
     const limit = new Date(); limit.setDate(limit.getDate() + 60);
-    return wd !== 'sáb' && wd !== 'dom' && new Date(iso + 'T00:00:00') <= limit && !!hemoId;
+    return !!hemo && isOpenOn(iso, hemo.hours) && new Date(iso + 'T00:00:00') <= limit && slotsFor(iso).length > 0;
   };
 
   const confirm = async () => {
@@ -63,7 +62,7 @@ export default function NovoAgendamento() {
       setSaving(true);
       const appt = await api.createAppointment({ userId: user.id, userName: user.name, hemocenterId: hemoId, campaignId: campaignId ?? undefined, date, time });
       await api.addNotification({ userId: user.id, kind: 'agendamento', title: 'Solicitação de agendamento enviada', body: 'Aguarde a confirmação do hemocentro.' });
-      const reminder = await scheduleAppointmentReminder(appt.date, appt.time);
+      const reminder = await scheduleAppointmentReminder(appt.id, appt.date, appt.time);
       Alert.alert(
         'Solicitação enviada',
         `Seu pedido para ${formatDate(date)} às ${time} foi enviado e aguarda confirmação.${reminder ? ' Um lembrete foi programado.' : ''}`,
@@ -71,6 +70,9 @@ export default function NovoAgendamento() {
       );
     } catch (e) {
       Alert.alert('Não foi possível agendar', e instanceof Error ? e.message : 'Tente novamente.');
+      // o horário pode ter sido ocupado por outra pessoa: atualiza a lista e pede nova escolha
+      setTime(null);
+      if (hemoId && date) api.takenSlots(hemoId, date).then(setTaken).catch(() => undefined);
     } finally {
       setSaving(false);
     }
@@ -80,6 +82,7 @@ export default function NovoAgendamento() {
   if (error || !data) return <Screen back title="Novo agendamento"><ErrorState message={error ?? 'Erro'} onRetry={reload} /></Screen>;
 
   const ready = !!(hemoId && date && time);
+  const hoursText = hemo ? `Atendimento: ${hemo.hours}.` : '';
 
   return (
     <Screen
@@ -110,7 +113,7 @@ export default function NovoAgendamento() {
         <>
           <Text style={styles.step}>4. Horário</Text>
           <View style={styles.slots}>
-            {SLOTS.map((s) => {
+            {slotsFor(date).map((s) => {
               const busy = taken.includes(s);
               const sel = s === time;
               return (
@@ -118,7 +121,7 @@ export default function NovoAgendamento() {
               );
             })}
           </View>
-          <Text style={styles.muted}>Horários desabilitados já estão ocupados (simulado).</Text>
+          <Text style={styles.muted}>Horários desabilitados já estão ocupados (simulado). {hoursText}</Text>
         </>
       ) : null}
 

@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/layout/Screen';
 import { colors, radius } from '@/theme';
 import { daysSince, formatDate, todayIso } from '@/utils/format';
 import { appointmentTone } from '@/utils/status';
+import { syncAppointmentReminders } from '@/services/notificationService';
 
 export default function Inicio() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function Inicio() {
       api.listNotifications(user!.id),
       api.listExams(user!.id),
     ]);
+    syncAppointmentReminders(appointments); // apaga lembretes de agendamentos cancelados pelo hemocentro
     return { campaigns, hemocenters, donations, appointments, notifications, exams };
   }, [user?.id]);
 

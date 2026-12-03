@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bell, CalendarCheck, FileText, Heart, Megaphone } from 'lucide-react-native';
 import { Screen, EmptyState, ErrorState, Loading } from '@/components/layout/Screen';
 import { Card } from '@/components/cards/Card';
@@ -30,10 +30,16 @@ export default function Notificacoes() {
   const list = (data ?? []).filter((n) => (filter === 'Não lidas' ? !n.read : true));
   const unread = (data ?? []).filter((n) => !n.read).length;
 
-  const open = async (n: AppNotification) => {
-    if (!n.read) { await api.markNotificationRead(n.id); await reload(); }
+  const attempt = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+      await reload();
+    } catch (e) {
+      Alert.alert('Erro', e instanceof Error ? e.message : 'Tente novamente.');
+    }
   };
-  const readAll = async () => { await api.markAllRead(user!.id); await reload(); };
+  const open = (n: AppNotification) => (n.read ? Promise.resolve() : attempt(() => api.markNotificationRead(n.id)));
+  const readAll = () => attempt(() => api.markAllRead(user!.id));
 
   return (
     <Screen back title="Notificações" onRefresh={reload} refreshing={loading && !!data}>

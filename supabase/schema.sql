@@ -34,6 +34,9 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- O CPF é único pelos dígitos, mesmo que alguém envie com ou sem pontuação.
+create unique index profiles_cpf_digits_unique on public.profiles ((regexp_replace(cpf, '\D', '', 'g'))) where cpf <> '';
+
 create table public.campaigns (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -130,6 +133,15 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
 $$;
 
+-- Funcionário da unidade informada. Quem não tem unidade cadastrada (hemocenter_id nulo) atua em todas.
+create or replace function public.is_staff_of(h uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin' and (p.hemocenter_id is null or p.hemocenter_id = h)
+  );
+$$;
+
 -- Cria o perfil quando alguém se cadastra. O perfil nasce SEMPRE como doador:
 -- o papel nunca vem dos dados enviados pelo app.
 create or replace function public.handle_new_user() returns trigger
@@ -200,14 +212,17 @@ begin
   end if;
   select * into a from public.appointments where id = p_appointment for update;
   if not found then raise exception 'Agendamento não encontrado.'; end if;
+  if not public.is_staff_of(a.hemocenter_id) then
+    raise exception 'Este agendamento pertence a outra unidade.';
+  end if;
   if a.status <> 'Confirmado' then
     raise exception 'Só é possível registrar a doação de um agendamento confirmado.';
   end if;
   update public.appointments set status = 'Concluído' where id = a.id;
   insert into public.donations (user_id, date, hemocenter_id, type, status)
-    values (a.user_id, current_date, a.hemocenter_id, 'Sangue total', 'Registrada') returning * into d;
+    values (a.user_id, (now() at time zone 'America/Fortaleza')::date, a.hemocenter_id, 'Sangue total', 'Registrada') returning * into d;
   insert into public.exams (user_id, user_name, record_code, donation_id, done_at)
-    values (a.user_id, a.user_name, 'REG-' || lpad(nextval('public.exam_code_seq')::text, 4, '0'), d.id, current_date);
+    values (a.user_id, a.user_name, 'REG-' || lpad(nextval('public.exam_code_seq')::text, 4, '0'), d.id, (now() at time zone 'America/Fortaleza')::date);
   insert into public.notifications (user_id, kind, title, body)
     values (a.user_id, 'doacao', 'Doação registrada', 'Obrigado por doar! Abra o app para ver seu histórico.');
   return d;
@@ -231,9 +246,9 @@ alter table public.announcements enable row level security;
 -- Hemocentros, campanhas, estoque e comunicados: leitura para quem está logado; escrita só do funcionário.
 create policy hemocenters_read on public.hemocenters for select to authenticated using (true);
 create policy campaigns_read on public.campaigns for select to authenticated using (true);
-create policy campaigns_write on public.campaigns for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy campaigns_write on public.campaigns for all to authenticated using (public.is_staff_of(hemocenter_id)) with check (public.is_staff_of(hemocenter_id));
 create policy needs_read on public.blood_needs for select to authenticated using (true);
-create policy needs_write on public.blood_needs for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy needs_write on public.blood_needs for all to authenticated using (public.is_staff_of(hemocenter_id)) with check (public.is_staff_of(hemocenter_id));
 create policy announcements_read on public.announcements for select to authenticated using (true);
 create policy announcements_insert on public.announcements for insert to authenticated with check (public.is_admin());
 
@@ -249,8 +264,9 @@ create policy interests_delete on public.campaign_interests for delete to authen
 -- Agendamentos: o doador vê os seus, cria como "Solicitado" e só pode cancelar; o funcionário gerencia todos.
 create policy appts_read on public.appointments for select to authenticated using (user_id = auth.uid() or public.is_admin());
 create policy appts_insert on public.appointments for insert to authenticated with check (user_id = auth.uid() and status = 'Solicitado');
-create policy appts_cancel on public.appointments for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and status = 'Cancelado');
-create policy appts_admin on public.appointments for update to authenticated using (public.is_admin()) with check (public.is_admin());
+-- o doador só cancela o que ainda está em aberto (não mexe em agendamento já concluído)
+create policy appts_cancel on public.appointments for update to authenticated using (user_id = auth.uid() and status in ('Solicitado', 'Confirmado')) with check (user_id = auth.uid() and status = 'Cancelado');
+create policy appts_admin on public.appointments for update to authenticated using (public.is_staff_of(hemocenter_id)) with check (public.is_staff_of(hemocenter_id));
 
 -- Doações e exames: o doador só lê os seus; só funcionário altera (a criação passa por register_donation).
 create policy donations_read on public.donations for select to authenticated using (user_id = auth.uid() or public.is_admin());

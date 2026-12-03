@@ -19,7 +19,17 @@ No SQL Editor, execute `supabase/push.sql` (cria a tabela `push_tokens`).
 
 ## 3. EAS
 1. `npx eas init` (grava o `projectId` no `app.json`; o app precisa dele para obter o token de push).
-2. Gere o APK de novo: `npx eas build -p android --profile preview`.
+2. **Cadastre as variáveis do build.** O `.env` e o `google-services.json` não vão para o EAS (estão no `.gitignore`).
+   Sem as variáveis abaixo, o APK abre no modo demonstração (dados locais) e nunca registra o token de push.
+   O perfil `preview` usa o ambiente `preview` (ver `eas.json`):
+   ```
+   npx eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value https://SEU-PROJETO.supabase.co --visibility plaintext
+   npx eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value SUA-CHAVE-ANON --visibility plaintext
+   npx eas env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret
+   ```
+   (O `app.config.js` lê `GOOGLE_SERVICES_JSON`. A chave anon é pública por desenho; a segurança está nas regras RLS.)
+   Para conferir: `npx eas env:list --environment preview`.
+3. Gere o APK de novo: `npx eas build -p android --profile preview`.
 
 ## 4. Edge Function
 Com a CLI do Supabase (`npm install -g supabase` ou `npx supabase`):

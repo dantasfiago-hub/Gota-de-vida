@@ -2,6 +2,7 @@ import type { Appointment, AppNotification, BloodNeeds, NeedsByHemocenter, Campa
 import { hemocenters } from '@/data/hemocenters';
 import { seedAppointments, seedCampaigns, seedDonations, seedExams, seedNeeds, seedNotifications } from '@/data/seed';
 import { todayIso, uid } from '@/utils/format';
+import { applyExpiry } from '@/utils/campaign';
 import { delay, load, save } from './storage';
 import { listUsers } from './authService.local';
 
@@ -18,10 +19,11 @@ export async function getHemocenter(id: string): Promise<Hemocenter | undefined>
 const C_KEY = 'campaigns';
 export async function listCampaigns(): Promise<Campaign[]> {
   await delay(250);
-  return load<Campaign[]>(C_KEY, seedCampaigns);
+  return (await load<Campaign[]>(C_KEY, seedCampaigns)).map(applyExpiry);
 }
 export async function getCampaign(id: string): Promise<Campaign | undefined> {
-  return (await load<Campaign[]>(C_KEY, seedCampaigns)).find((c) => c.id === id);
+  const c = (await load<Campaign[]>(C_KEY, seedCampaigns)).find((c) => c.id === id);
+  return c ? applyExpiry(c) : undefined;
 }
 export async function saveCampaign(input: Omit<Campaign, 'id' | 'interested' | 'baseParticipants'> & { id?: string }): Promise<Campaign> {
   await delay(300);
@@ -35,7 +37,7 @@ export async function saveCampaign(input: Omit<Campaign, 'id' | 'interested' | '
   }
   const created: Campaign = { ...input, id: uid('c'), interested: [] };
   await save(C_KEY, [created, ...all]);
-  if (created.status !== 'Encerrada') await notifyNewCampaign(created);
+  if (created.status !== 'Encerrada') await notifyNewCampaign(created).catch(() => undefined);
   return created;
 }
 export async function deleteCampaign(id: string): Promise<void> {
@@ -194,14 +196,18 @@ const PREF_BY_KIND: Partial<Record<AppNotification['kind'], 'campaigns' | 'appoi
 
 /** Cria o aviso, a menos que o doador tenha desligado esse tipo de notificação no perfil. */
 export async function addNotification(n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>): Promise<void> {
-  const pref = PREF_BY_KIND[n.kind];
-  if (pref) {
-    const user = (await listUsers()).find((u) => u.id === n.userId);
-    if (user && user.notificationPrefs[pref] === false) return;
+  try {
+    const pref = PREF_BY_KIND[n.kind];
+    if (pref) {
+      const user = (await listUsers()).find((u) => u.id === n.userId);
+      if (user && user.notificationPrefs[pref] === false) return;
+    }
+    const all = await load<AppNotification[]>(N_KEY, seedNotifications);
+    all.unshift({ ...n, id: uid('n'), createdAt: todayIso(), read: false });
+    await save(N_KEY, all);
+  } catch {
+    // o aviso é secundário: uma falha aqui não deve acusar erro na ação que o gerou
   }
-  const all = await load<AppNotification[]>(N_KEY, seedNotifications);
-  all.unshift({ ...n, id: uid('n'), createdAt: todayIso(), read: false });
-  await save(N_KEY, all);
 }
 
 /** Avisa os doadores (que mantêm campanhas ativadas) sobre uma campanha nova. */
