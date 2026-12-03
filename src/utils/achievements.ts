@@ -5,6 +5,7 @@ export interface Achievement {
   title: string;
   description: string;
   earned: boolean;
+  /** texto de progresso, ex.: "2 de 3 doações" */
   progress: string;
 }
 
@@ -22,7 +23,11 @@ interface Input {
   appointments: Appointment[];
 }
 
-
+/**
+ * Conquistas e indicadores calculados SOMENTE a partir de registros comprováveis:
+ * doações com situação "Registrada" e campanhas com interesse declarado ou agendamento confirmado/concluído.
+ * Não há ranking nem comparação por volume de sangue; a gamificação não incentiva doar fora do intervalo orientado pelo serviço de saúde.
+ */
 export function computeAchievements({ userId, donations, campaigns, appointments }: Input): { achievements: Achievement[]; impact: Impact } {
   const registered = donations.filter((d) => d.userId === userId && d.status === 'Registrada').length;
 

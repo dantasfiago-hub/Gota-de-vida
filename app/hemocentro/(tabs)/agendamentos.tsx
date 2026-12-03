@@ -41,6 +41,25 @@ export default function AdminAgendamentos() {
     }
   };
 
+  const askRegister = (a: Appointment) =>
+    Alert.alert('Registrar doação', `Confirmar que ${a.userName} realizou a doação? Isso registra a doação no histórico e abre o exame.`, [
+      { text: 'Voltar', style: 'cancel' },
+      {
+        text: 'Registrar',
+        onPress: async () => {
+          try {
+            setBusy(a.id + 'Concluído');
+            await api.registerDonation(a.id);
+            await reload();
+          } catch (e) {
+            Alert.alert('Erro', e instanceof Error ? e.message : 'Tente novamente.');
+          } finally {
+            setBusy(null);
+          }
+        },
+      },
+    ]);
+
   const askCancel = (a: Appointment) =>
     Alert.alert('Cancelar agendamento', `Cancelar o agendamento de ${a.userName}?`, [
       { text: 'Voltar', style: 'cancel' },
@@ -69,7 +88,7 @@ export default function AdminAgendamentos() {
               {a.status === 'Solicitado' || a.status === 'Confirmado' ? (
                 <View style={styles.actions}>
                   {a.status === 'Solicitado' ? <Button small title="Confirmar" loading={busy === a.id + 'Confirmado'} onPress={() => change(a, 'Confirmado')} style={{ flex: 1 }} /> : null}
-                  {a.status === 'Confirmado' ? <Button small variant="soft" title="Concluir" loading={busy === a.id + 'Concluído'} onPress={() => change(a, 'Concluído')} style={{ flex: 1 }} /> : null}
+                  {a.status === 'Confirmado' ? <Button small variant="soft" title="Registrar doação" loading={busy === a.id + 'Concluído'} onPress={() => askRegister(a)} style={{ flex: 1 }} /> : null}
                   <Button small variant="outline" title="Cancelar" onPress={() => askCancel(a)} style={{ flex: 1 }} />
                 </View>
               ) : null}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, Mail, MapPin, Phone } from 'lucide-react-native';
+import { CalendarHeart, Clock, Mail, MapPin, Phone } from 'lucide-react-native';
 import { Screen, ErrorState, Loading } from '@/components/layout/Screen';
 import { Card } from '@/components/cards/Card';
 import { Button } from '@/components/common/Button';
@@ -9,6 +9,8 @@ import { useAsync } from '@/hooks/useAsync';
 import * as api from '@/services/dataService';
 import { getCurrentCoords, openInMaps, sortByDistance } from '@/services/locationService';
 import { colors } from '@/theme';
+import { formatDate } from '@/utils/format';
+import { SLOTS, nextBusinessDay } from '@/utils/slots';
 import type { Hemocenter } from '@/types';
 
 type Item = Hemocenter & { km?: number };
@@ -17,7 +19,16 @@ export default function Hemocentros() {
   const router = useRouter();
   const [locating, setLocating] = useState(false);
   const [sorted, setSorted] = useState<Item[] | null>(null);
-  const { data, loading, error, reload } = useAsync(() => api.listHemocenters(), []);
+  const { data: info, loading, error, reload } = useAsync(async () => {
+    const [hemos, campaigns] = await Promise.all([api.listHemocenters(), api.listCampaigns()]);
+    const day = nextBusinessDay();
+    const free: Record<string, number> = {};
+    for (const h of hemos) free[h.id] = SLOTS.length - (await api.takenSlots(h.id, day)).length;
+    const active: Record<string, number> = {};
+    campaigns.filter((c) => c.status !== 'Encerrada').forEach((c) => { active[c.hemocenterId] = (active[c.hemocenterId] ?? 0) + 1; });
+    return { hemos, day, free, active };
+  }, []);
+  const data = info?.hemos;
 
   const useMyLocation = async () => {
     if (!data) return;
@@ -45,8 +56,15 @@ export default function Hemocentros() {
           <Line icon={<Clock size={15} color={colors.primary} />} text={h.hours} />
           <Line icon={<Phone size={15} color={colors.primary} />} text={h.phone} />
           <Line icon={<Mail size={15} color={colors.primary} />} text={h.email} />
+          {info ? (
+            <>
+              <Line icon={<CalendarHeart size={15} color={colors.primary} />} text={`${info.active[h.id] ?? 0} campanha(s) ativa(s)`} />
+              <Line icon={<Clock size={15} color={colors.primary} />} text={`Próximo dia útil (${formatDate(info.day)}): ${info.free[h.id]} horários livres (simulado)`} />
+            </>
+          ) : null}
           <View style={styles.actions}>
             <Button small variant="soft" title="Ver localização" style={{ flex: 1 }} onPress={async () => { if (!(await openInMaps(h))) Alert.alert('Não foi possível abrir o mapa'); }} />
+            <Button small title="Agendar" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/doador/agendamentos/novo', params: { hemocenterId: h.id } })} />
             <Button small title="Campanhas" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/doador/campanhas', params: { hemocenterId: h.id } })} />
           </View>
           <Button small variant="ghost" title="Ligar (demonstrativo)" onPress={() => Linking.openURL(`tel:${h.phone.replace(/\D/g, '')}`).catch(() => Alert.alert('Não foi possível iniciar a ligação'))} />

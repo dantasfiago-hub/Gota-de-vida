@@ -5,6 +5,7 @@ import { WifiOff } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme';
 
+/** Faixa exibida quando o aparelho está sem conexão. Dados demonstrativos continuam disponíveis localmente. */
 export function OfflineBanner() {
   const [offline, setOffline] = useState(false);
   const insets = useSafeAreaInsets();

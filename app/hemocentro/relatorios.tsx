@@ -13,7 +13,7 @@ import type { NeedLevel } from '@/types';
 export default function Relatorios() {
   const { data, loading, error, reload } = useAsync(async () => {
     const [donations, hemos, campaigns, appts, exams, needs] = await Promise.all([
-      api.listDonations(), api.listHemocenters(), api.listCampaigns(), api.listAppointments(), api.listExams(), api.getNeeds(),
+      api.listDonations(), api.listHemocenters(), api.listCampaigns(), api.listAppointments(), api.listExams(), api.getAllNeeds(),
     ]);
     return { donations, hemos, campaigns, appts, exams, needs };
   }, []);
@@ -24,7 +24,11 @@ export default function Relatorios() {
         const perHemo = data.hemos.map((h) => ({ name: h.name, n: data.donations.filter((d) => d.hemocenterId === h.id).length }));
         const maxHemo = Math.max(1, ...perHemo.map((x) => x.n));
         const collective = data.campaigns.filter((c) => c.group);
-        const critical = (Object.entries(data.needs) as [string, NeedLevel][]).filter(([, lvl]) => lvl !== 'Estável');
+        const critical = data.hemos.flatMap((h) =>
+          (Object.entries(data.needs[h.id] ?? {}) as [string, NeedLevel][])
+            .filter(([, lvl]) => lvl !== 'Estável')
+            .map(([type, lvl]) => ({ unit: h.name.split(' (')[0], type, lvl })),
+        );
         const released = data.exams.filter((e) => e.released).length;
         const toValidate = data.exams.filter((e) => e.processed && !e.validated).length;
         const confirmedRate = data.appts.length ? Math.round((data.appts.filter((a) => a.status === 'Confirmado' || a.status === 'Concluído').length / data.appts.length) * 100) : 0;
@@ -59,11 +63,11 @@ export default function Relatorios() {
               </Card>
             ))}
 
-            <SectionTitle title="Estoque: tipos que precisam de atenção" />
+            <SectionTitle title="Estoque por unidade: tipos em atenção" />
             <Card>
-              {critical.length === 0 ? <Text style={styles.label}>Todos os tipos estão estáveis (demonstrativo).</Text> : critical.map(([type, lvl]) => (
-                <View key={type} style={[styles.between, { marginBottom: 6 }]}>
-                  <Text style={styles.value}>{type}</Text>
+              {critical.length === 0 ? <Text style={styles.label}>Todos os tipos estão estáveis em todas as unidades (demonstrativo).</Text> : critical.map(({ unit, type, lvl }) => (
+                <View key={unit + type} style={[styles.between, { marginBottom: 6 }]}>
+                  <Text style={[styles.value, { flex: 1 }]} numberOfLines={1}>{type} · {unit}</Text>
                   <Text style={{ fontWeight: '700', color: NEED_COLORS[lvl].fg }}>{lvl}</Text>
                 </View>
               ))}

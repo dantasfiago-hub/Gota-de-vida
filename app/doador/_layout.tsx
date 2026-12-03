@@ -3,6 +3,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loading } from '@/components/layout/Screen';
 
+/** Guarda de acesso do perfil doador (autorização real deve ser feita no servidor). */
 export default function DonorLayout() {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;

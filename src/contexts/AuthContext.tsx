@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Role, User } from '@/types';
 import * as auth from '@/services/authService';
+import * as api from '@/services/dataService';
+import { USE_SUPABASE } from '@/services/config';
+import { getPushToken } from '@/services/notificationService';
 import type { RegisterInput } from '@/utils/validators';
 
 interface AuthState {
@@ -28,6 +31,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
 
+  // com o Supabase ligado, registra o aparelho para receber push remoto
+  useEffect(() => {
+    if (!USE_SUPABASE || !user) return;
+    getPushToken().then((token) => {
+      if (token) api.savePushToken(user.id, token).catch(() => undefined);
+    });
+  }, [user?.id]);
+
   const value = useMemo<AuthState>(
     () => ({
       user,
@@ -35,7 +46,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn: async (i, p) => { const u = await auth.login(i, p); setUser(u); return u; },
       signInDemo: async (r) => { const u = await auth.loginDemo(r); setUser(u); return u; },
       signUp: async (input) => { const u = await auth.register(input); setUser(u); return u; },
-      signOut: async () => { await auth.logout(); setUser(null); },
+      signOut: async () => {
+        if (USE_SUPABASE) {
+          // desvincula o aparelho, para não receber avisos da conta que saiu
+          const token = await getPushToken();
+          if (token) await api.removePushToken(token).catch(() => undefined);
+        }
+        await auth.logout();
+        setUser(null);
+      },
       refresh,
       updateUser: async (patch) => {
         if (!user) return;

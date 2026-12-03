@@ -10,7 +10,7 @@ import { ModalSheet } from '@/components/common/ModalSheet';
 import { useAsync } from '@/hooks/useAsync';
 import * as api from '@/services/dataService';
 import { colors } from '@/theme';
-import { formatDate } from '@/utils/format';
+import { formatPeriod } from '@/utils/campaign';
 import { campaignTone } from '@/utils/status';
 import type { Campaign, CampaignStatus } from '@/types';
 
@@ -54,7 +54,7 @@ export default function AdminCampanhas() {
               <Text style={styles.title} numberOfLines={2}>{c.title}</Text>
               <Badge text={c.status} tone={campaignTone(c.status)} />
             </View>
-            <Text style={styles.muted}>{formatDate(c.date)} às {c.time} · {c.city}</Text>
+            <Text style={styles.muted}>{formatPeriod(c)} às {c.time} · {c.city}</Text>
             <Text style={styles.muted}>{c.interested.length} interessado(s) · meta {c.goal}</Text>
             <Text style={[styles.muted, { marginTop: 8, marginBottom: 4 }]}>Situação</Text>
             <Chips options={STATUSES} value={c.status} onChange={(s) => setStatus(c, s)} scroll />

@@ -39,13 +39,17 @@ export interface Campaign {
   hemocenterId: string;
   city: string;
   location: string;
-  date: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD (início)
+  /** fim do período, opcional; sem ele a campanha acontece só na data de início */
+  endDate?: string;
   time: string; // HH:MM
   description: string;
   status: CampaignStatus;
   goal: number;
   interested: string[]; // ids de usuários
+  /** campanha coletiva: turma, empresa, grupo ou instituição organizadora */
   group?: string;
+  /** participantes fictícios já inscritos (demo), somados aos interessados reais */
   baseParticipants?: number;
 }
 
@@ -99,3 +103,5 @@ export interface AppNotification {
 
 export type NeedLevel = 'Estável' | 'Atenção' | 'Crítico';
 export type BloodNeeds = Record<Exclude<BloodType, 'Não sei'>, NeedLevel>;
+/** Níveis de estoque de cada hemocentro, indexados pelo id do hemocentro. */
+export type NeedsByHemocenter = Record<string, BloodNeeds>;

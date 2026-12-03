@@ -52,6 +52,7 @@ export default function AdminExames() {
               <Text style={styles.muted}>Validação: {e.validated ? 'validado' : e.processed ? 'pendente' : 'em processamento'}</Text>
               <Text style={styles.muted}>Disponibilização: {e.released ? `liberado em ${formatDate(e.releasedAt!)}` : 'pendente'}</Text>
               <View style={styles.actions}>
+                {!e.processed ? <Button small variant="soft" title="Marcar processado" loading={busy === e.id + 'o'} onPress={() => run(e.id + 'o', () => api.setExamProcessed(e.id))} style={{ flex: 1 }} /> : null}
                 {e.processed && !e.validated ? <Button small variant="soft" title="Validar" loading={busy === e.id + 'v'} onPress={() => run(e.id + 'v', () => api.setExamValidation(e.id, true))} style={{ flex: 1 }} /> : null}
                 {e.validated && !e.released ? <Button small title="Liberar" loading={busy === e.id + 'r'} onPress={() => release(e)} style={{ flex: 1 }} /> : null}
                 {e.released ? <Button small variant="outline" title="Manter pendente" loading={busy === e.id + 'p'} onPress={() => run(e.id + 'p', () => api.setExamRelease(e.id, false))} style={{ flex: 1 }} /> : null}
