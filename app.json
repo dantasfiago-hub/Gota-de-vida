@@ -7,13 +7,25 @@
     "scheme": "gotadevida",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#C62828"
+    },
     "ios": {
       "supportsTablet": false,
+      "icon": "./assets/icon.png",
       "bundleIdentifier": "br.ufrn.gotadevida"
     },
     "android": {
       "package": "br.ufrn.gotadevida",
       "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#C62828"
+      },
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
@@ -42,6 +54,7 @@
       "eas": {
         "projectId": "78080a23-f0eb-45eb-837b-9ca2f60097aa"
       }
-    }
+    },
+    "owner": "dantasfiago"
   }
 }
