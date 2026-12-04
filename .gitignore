@@ -21,3 +21,5 @@ GoogleService-Info.plist
 *.jks
 *.keystore
 local.properties
+supabase/.temp/
+supabase/.branches/
