@@ -57,7 +57,11 @@ export default function Perfil() {
     if (value && !(await requestNotificationPermission())) {
       Alert.alert('Permissão necessária', 'Ative as notificações nas configurações do aparelho para receber avisos.');
     }
-    await updateUser({ notificationPrefs: { ...prefs, [key]: value } });
+    try {
+      await updateUser({ notificationPrefs: { ...prefs, [key]: value } });
+    } catch (err) {
+      Alert.alert('Erro', err instanceof Error ? err.message : 'Não foi possível salvar a preferência.');
+    }
   };
 
   const savePwd = async () => {

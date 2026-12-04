@@ -10,7 +10,7 @@ import * as api from '@/services/dataService';
 import { getCurrentCoords, openInMaps, sortByDistance } from '@/services/locationService';
 import { colors } from '@/theme';
 import { formatDate } from '@/utils/format';
-import { SLOTS, nextBusinessDay } from '@/utils/slots';
+import { nextOpenDay, slotsFor } from '@/utils/slots';
 import type { Hemocenter } from '@/types';
 
 type Item = Hemocenter & { km?: number };
@@ -21,12 +21,17 @@ export default function Hemocentros() {
   const [sorted, setSorted] = useState<Item[] | null>(null);
   const { data: info, loading, error, reload } = useAsync(async () => {
     const [hemos, campaigns] = await Promise.all([api.listHemocenters(), api.listCampaigns()]);
-    const day = nextBusinessDay();
+    // próximo dia em que cada unidade atende, e quantos horários ainda estão livres nele
+    const days: Record<string, string> = {};
     const free: Record<string, number> = {};
-    for (const h of hemos) free[h.id] = SLOTS.length - (await api.takenSlots(h.id, day)).length;
+    await Promise.all(hemos.map(async (h) => {
+      const day = nextOpenDay(h.hours);
+      days[h.id] = day;
+      free[h.id] = Math.max(0, slotsFor(day).length - (await api.takenSlots(h.id, day)).length);
+    }));
     const active: Record<string, number> = {};
     campaigns.filter((c) => c.status !== 'Encerrada').forEach((c) => { active[c.hemocenterId] = (active[c.hemocenterId] ?? 0) + 1; });
-    return { hemos, day, free, active };
+    return { hemos, days, free, active };
   }, []);
   const data = info?.hemos;
 
@@ -59,7 +64,7 @@ export default function Hemocentros() {
           {info ? (
             <>
               <Line icon={<CalendarHeart size={15} color={colors.primary} />} text={`${info.active[h.id] ?? 0} campanha(s) ativa(s)`} />
-              <Line icon={<Clock size={15} color={colors.primary} />} text={`Próximo dia útil (${formatDate(info.day)}): ${info.free[h.id]} horários livres (simulado)`} />
+              <Line icon={<Clock size={15} color={colors.primary} />} text={`Próximo atendimento (${formatDate(info.days[h.id])}): ${info.free[h.id]} horários livres (simulado)`} />
             </>
           ) : null}
           <View style={styles.actions}>

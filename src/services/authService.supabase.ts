@@ -1,9 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@/types';
 import type { RegisterInput } from '@/utils/validators';
 import { onlyDigits } from '@/utils/masks';
 import { supabase } from './supabase';
 
 const GENERIC_LOGIN_ERROR = 'E-mail/CPF ou senha incorretos.';
+const PROFILE_CACHE = 'gdv_profile_cache';
 
 interface ProfileRow {
   id: string;
@@ -54,11 +56,30 @@ export async function listUsers(): Promise<User[]> {
   return (data as ProfileRow[]).map(profileToUser);
 }
 
+/**
+ * Usuário da sessão salva. Sem internet na abertura do app, a leitura do perfil falha mesmo com a sessão válida;
+ * nesse caso usa o último perfil conhecido desta mesma sessão (sem CPF, telefone e nascimento, para não deixar
+ * dados pessoais guardados em texto puro no aparelho). Sem cache, volta para o login.
+ */
 export async function getSessionUser(): Promise<User | null> {
   try {
     const { data } = await supabase().auth.getSession();
     if (!data.session) return null;
-    return await fetchProfile(data.session.user.id);
+    const id = data.session.user.id;
+    const res = await supabase().from('profiles').select('*').eq('id', id).maybeSingle();
+    if (!res.error) {
+      if (!res.data) return null;
+      const user = profileToUser(res.data as ProfileRow);
+      const slim: User = { ...user, cpf: '', phone: '', birthDate: '' };
+      AsyncStorage.setItem(PROFILE_CACHE, JSON.stringify(slim)).catch(() => undefined);
+      return user;
+    }
+    const cached = await AsyncStorage.getItem(PROFILE_CACHE);
+    if (cached) {
+      const u = JSON.parse(cached) as User;
+      if (u.id === id) return u;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -113,6 +134,7 @@ export async function register(input: RegisterInput & { bloodType: User['bloodTy
 }
 
 export async function logout(): Promise<void> {
+  await AsyncStorage.removeItem(PROFILE_CACHE).catch(() => undefined);
   await supabase().auth.signOut();
 }
 

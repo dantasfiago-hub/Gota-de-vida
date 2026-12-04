@@ -1,5 +1,11 @@
 import type { Campaign } from '@/types';
-import { formatDate } from '@/utils/format';
+import { formatDate, todayIso } from '@/utils/format';
+
+/** Campanha cujo período já terminou passa a "Encerrada", mesmo que o status salvo não tenha sido atualizado. */
+export function applyExpiry(c: Campaign): Campaign {
+  if (c.status === 'Encerrada') return c;
+  return (c.endDate ?? c.date) < todayIso() ? { ...c, status: 'Encerrada' } : c;
+}
 
 /** "10/12/2026" ou, se houver período, "10/12/2026 a 15/12/2026". */
 export function formatPeriod(c: Campaign): string {
