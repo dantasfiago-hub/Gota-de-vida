@@ -10,9 +10,14 @@ const BUSINESS = [1, 2, 3, 4, 5];
  * Dias da semana (0 = domingo) em que a unidade atende, lidos do texto de horário.
  * Entende "Seg a sex, 07h às 17h", "Seg a qui, ..." e "Ter e qui, ...". Se não entender, usa seg a sex.
  */
+function stripAccents(t: string): string {
+  const map: Record<string, string> = { á: 'a', à: 'a', â: 'a', ã: 'a', é: 'e', ê: 'e', í: 'i', ó: 'o', ô: 'o', õ: 'o', ú: 'u', ç: 'c' };
+  return t.replace(/[áàâãéêíóôõúç]/g, (c) => map[c]);
+}
+
 export function openWeekdays(hours: string): number[] {
-  const head = hours.toLowerCase().split(',')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const keys = DAY_KEYS.map((k) => k.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  const head = stripAccents(hours.toLowerCase().split(',')[0]);
+  const keys = DAY_KEYS.map(stripAccents);
   const range = head.match(/\b(dom|seg|ter|qua|qui|sex|sab)\w*\s+a\s+(dom|seg|ter|qua|qui|sex|sab)/);
   if (range) {
     const from = keys.indexOf(range[1]);
