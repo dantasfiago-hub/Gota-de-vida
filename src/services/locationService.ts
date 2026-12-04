@@ -25,13 +25,18 @@ export function distanceKm(a: Coords, b: Coords): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export function sortByDistance(list: Hemocenter[], from: Coords): (Hemocenter & { km: number })[] {
-  return list.map((h) => ({ ...h, km: distanceKm(from, { lat: h.lat, lng: h.lng }) })).sort((a, b) => a.km - b.km);
+const hasCoords = (h: Hemocenter) => Number.isFinite(h.lat) && Number.isFinite(h.lng);
+
+/** Ordena por distância. Unidades sem coordenadas cadastradas vão para o fim, sem distância. */
+export function sortByDistance(list: Hemocenter[], from: Coords): (Hemocenter & { km?: number })[] {
+  const items: (Hemocenter & { km?: number })[] = list.map((h) => (hasCoords(h) ? { ...h, km: distanceKm(from, { lat: h.lat, lng: h.lng }) } : { ...h }));
+  return items.sort((a, b) => (a.km ?? Number.MAX_VALUE) - (b.km ?? Number.MAX_VALUE));
 }
 
 /** Abre o app de mapas do aparelho. Futuro: substituir por <MapView> (react-native-maps). */
 export async function openInMaps(h: Hemocenter): Promise<boolean> {
-  const url = `https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lng}`;
+  const query = hasCoords(h) ? `${h.lat},${h.lng}` : encodeURIComponent(`${h.address} ${h.city} RN`);
+  const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
   try {
     await Linking.openURL(url);
     return true;

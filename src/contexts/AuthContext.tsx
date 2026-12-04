@@ -4,6 +4,7 @@ import * as auth from '@/services/authService';
 import * as api from '@/services/dataService';
 import { USE_SUPABASE } from '@/services/config';
 import { getPushToken } from '@/services/notificationService';
+import { supabase } from '@/services/supabase';
 import type { RegisterInput } from '@/utils/validators';
 
 interface AuthState {
@@ -30,6 +31,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
+
+  // sessão encerrada fora do app (expirou, foi revogada): volta ao estado deslogado
+  useEffect(() => {
+    if (!USE_SUPABASE) return;
+    const { data } = supabase().auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setUser(null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   // com o Supabase ligado, registra o aparelho para receber push remoto
   useEffect(() => {

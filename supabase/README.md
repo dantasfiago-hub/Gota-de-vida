@@ -50,3 +50,9 @@ Todo cadastro feito pelo app nasce como **doador**. O papel de funcionário só 
 - Os resultados de exame ainda aparecem como situação e botão de download demonstrativo, sem arquivo real.
 - Registro de acessos e auditoria (briefing 7.5) e criptografia adicional dos exames.
 - Testes automatizados das regras de acesso.
+
+## Já executou o schema.sql antes da revisão de código?
+
+Execute também `supabase/correcoes-revisao.sql` no SQL Editor (uma vez). Ele aplica ao banco existente as correções
+de segurança e de regras (funcionário por unidade, cancelamento, CPF único, fuso horário e token de push).
+Em um projeto novo isso não é necessário: `schema.sql` e `push.sql` já incluem tudo.

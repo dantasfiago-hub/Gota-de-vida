@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 /**
  * Estrutura preparada para notificações (Expo Notifications).
@@ -11,7 +11,6 @@ export async function setupNotifications(): Promise<void> {
   try {
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
-        shouldShowAlert: true,
         shouldShowBanner: true,
         shouldShowList: true,
         shouldPlaySound: false,
@@ -48,7 +47,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
  */
 export async function getPushToken(): Promise<string | null> {
   try {
-    if (Constants.appOwnership === 'expo') return null; // o Expo Go não recebe push remoto
+    if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return null; // o Expo Go não recebe push remoto
     if (!(await requestNotificationPermission())) return null;
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) return null;
@@ -58,8 +57,29 @@ export async function getPushToken(): Promise<string | null> {
   }
 }
 
-/** Lembrete local genérico (sem informações médicas). */
-export async function scheduleAppointmentReminder(dateIso: string, time: string): Promise<boolean> {
+const reminderId = (appointmentId: string) => `appt-${appointmentId}`;
+
+/** Cancela o lembrete local de um agendamento (se existir). */
+export async function cancelAppointmentReminder(appointmentId: string): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(reminderId(appointmentId));
+  } catch {
+    // sem lembrete ou ambiente sem suporte: nada a cancelar
+  }
+}
+
+/**
+ * Cancela os lembretes de agendamentos que já não estão ativos. Cobre o caso em que o hemocentro cancelou
+ * o agendamento: o lembrete mora no aparelho do doador e só ele consegue apagá-lo.
+ */
+export async function syncAppointmentReminders(appointments: { id: string; status: string }[]): Promise<void> {
+  await Promise.all(
+    appointments.filter((a) => a.status !== 'Solicitado' && a.status !== 'Confirmado').map((a) => cancelAppointmentReminder(a.id)),
+  );
+}
+
+/** Lembrete local genérico (sem informações médicas). O identificador permite cancelá-lo depois. */
+export async function scheduleAppointmentReminder(appointmentId: string, dateIso: string, time: string): Promise<boolean> {
   try {
     const ok = await requestNotificationPermission();
     if (!ok) return false;
@@ -69,6 +89,7 @@ export async function scheduleAppointmentReminder(dateIso: string, time: string)
     when.setHours(when.getHours() - 2);
     if (when.getTime() <= Date.now()) return false;
     await Notifications.scheduleNotificationAsync({
+      identifier: reminderId(appointmentId),
       content: { title: 'Lembrete Gota de Vida', body: 'Você tem um compromisso hoje. Abra o app para ver os detalhes.' },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
     });

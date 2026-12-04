@@ -10,6 +10,7 @@ import * as api from '@/services/dataService';
 import { colors } from '@/theme';
 import { formatDate } from '@/utils/format';
 import { APPOINTMENT_DISCLAIMER, appointmentTone } from '@/utils/status';
+import { cancelAppointmentReminder, syncAppointmentReminders } from '@/services/notificationService';
 
 export default function Agendamentos() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function Agendamentos() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const { data, loading, error, reload } = useAsync(async () => {
     const [appts, hemos] = await Promise.all([api.listAppointments(user!.id), api.listHemocenters()]);
+    syncAppointmentReminders(appts); // apaga lembretes de agendamentos cancelados pelo hemocentro
     return { appts, hemos };
   }, [user?.id]);
 
@@ -30,6 +32,7 @@ export default function Agendamentos() {
           try {
             setBusyId(id);
             await api.updateAppointmentStatus(id, 'Cancelado');
+            await cancelAppointmentReminder(id);
             await reload();
           } catch (e) {
             Alert.alert('Erro', e instanceof Error ? e.message : 'Tente novamente.');

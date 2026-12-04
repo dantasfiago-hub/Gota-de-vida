@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen, ErrorState, Loading } from '@/components/layout/Screen';
 import { Card } from '@/components/cards/Card';
 import { Button } from '@/components/common/Button';
@@ -20,23 +20,26 @@ const LEVELS: NeedLevel[] = ['Estável', 'Atenção', 'Crítico'];
 export default function Necessidades() {
   const [sel, setSel] = useState<T | null>(null);
   const { user } = useAuth();
-  const [hemoId, setHemoId] = useState<string>(user?.hemocenterId ?? '');
+  const [pickedHemo, setPickedHemo] = useState('');
   const { data, loading, error, reload } = useAsync(async () => {
     const [hemos, all] = await Promise.all([api.listHemocenters(), api.getAllNeeds()]);
     return { hemos, all };
   }, []);
   const [edited, setEdited] = useState<Record<string, BloodNeeds>>({});
-  useEffect(() => {
-    if (!hemoId && data?.hemos.length) setHemoId(data.hemos[0].id);
-  }, [data, hemoId]);
+  // unidade escolhida na tela; se ainda não escolheu, a do funcionário ou a primeira da lista
+  const hemoId = pickedHemo || user?.hemocenterId || data?.hemos[0]?.id || '';
   const current: BloodNeeds | undefined = edited[hemoId] ?? data?.all[hemoId];
   const hemo = data?.hemos.find((h) => h.id === hemoId);
 
   const choose = async (level: NeedLevel) => {
     if (!sel) return;
-    const updated = await api.setNeed(hemoId, sel, level);
-    setEdited((e) => ({ ...e, [hemoId]: updated }));
-    setSel(null);
+    try {
+      const updated = await api.setNeed(hemoId, sel, level);
+      setEdited((e) => ({ ...e, [hemoId]: updated }));
+      setSel(null);
+    } catch (e) {
+      Alert.alert('Não foi possível salvar', e instanceof Error ? e.message : 'Tente novamente.');
+    }
   };
 
   return (
@@ -48,10 +51,10 @@ export default function Necessidades() {
           scroll
           options={data.hemos.map((h) => h.name)}
           value={hemo?.name ?? null}
-          onChange={(n) => { const h = data.hemos.find((x) => x.name === n); if (h) setHemoId(h.id); }}
+          onChange={(n) => { const h = data.hemos.find((x) => x.name === n); if (h) setPickedHemo(h.id); }}
         />
       ) : null}
-      {loading && !current ? <Loading /> : error || !current ? <ErrorState message={error ?? 'Erro'} onRetry={reload} /> : (
+      {loading && !data ? <Loading /> : error || !current ? <ErrorState message={error ?? 'Não há dados de estoque para esta unidade.'} onRetry={reload} /> : (
         <>
           <View style={styles.grid}>
             {ORDER.map((t) => {
