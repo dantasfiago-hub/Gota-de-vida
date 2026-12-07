@@ -95,6 +95,9 @@ export async function login(identifier: string, password: string): Promise<User>
     email = data as string;
   }
   const { data, error } = await supabase().auth.signInWithPassword({ email, password });
+  if (error && /not confirmed/i.test(error.message)) {
+    throw new Error('E-mail ainda não confirmado. Abra o e-mail enviado no cadastro e clique no link de confirmação.');
+  }
   // mensagem genérica: não revela se o usuário existe
   if (error || !data.user) throw new Error(GENERIC_LOGIN_ERROR);
   const user = await fetchProfile(data.user.id);
