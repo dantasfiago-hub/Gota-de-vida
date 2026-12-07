@@ -98,10 +98,16 @@ export async function login(identifier: string, password: string): Promise<User>
   if (error && /not confirmed/i.test(error.message)) {
     throw new Error('E-mail ainda não confirmado. Abra o e-mail enviado no cadastro e clique no link de confirmação.');
   }
+  if (error && !/invalid login credentials|invalid_credentials/i.test(`${error.code ?? ''} ${error.message}`)) {
+    if (/network|fetch|timeout|retryable/i.test(`${error.name} ${error.message}`)) {
+      throw new Error('Sem conexão com o servidor. Verifique a internet e tente novamente.');
+    }
+    throw new Error(`Não foi possível entrar (${error.message}).`);
+  }
   // mensagem genérica: não revela se o usuário existe
   if (error || !data.user) throw new Error(GENERIC_LOGIN_ERROR);
   const user = await fetchProfile(data.user.id);
-  if (!user) throw new Error(GENERIC_LOGIN_ERROR);
+  if (!user) throw new Error('Login feito, mas o perfil não foi carregado. Tente novamente em instantes.');
   return user;
 }
 
