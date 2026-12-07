@@ -56,3 +56,7 @@ Todo cadastro feito pelo app nasce como **doador**. O papel de funcionário só 
 Execute também `supabase/correcoes-revisao.sql` no SQL Editor (uma vez). Ele aplica ao banco existente as correções
 de segurança e de regras (funcionário por unidade, cancelamento, CPF único, fuso horário e token de push).
 Em um projeto novo isso não é necessário: `schema.sql` e `push.sql` já incluem tudo.
+
+## Erro 403 ao entrar ou ao carregar dados?
+Projetos Supabase novos não liberam as tabelas do schema `public` automaticamente. O `schema.sql` atual já inclui os `GRANT` no final.
+Se o seu projeto foi criado com uma versão anterior, execute `supabase/permissoes.sql` no SQL Editor (as regras de linha, RLS, continuam valendo).
