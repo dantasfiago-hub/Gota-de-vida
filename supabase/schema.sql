@@ -299,3 +299,10 @@ insert into public.blood_needs (hemocenter_id, blood_type, level) values
   ('00000000-0000-0000-0000-000000000003', 'O+', 'Crítico'),
   ('00000000-0000-0000-0000-000000000003', 'A+', 'Atenção'),
   ('00000000-0000-0000-0000-000000000003', 'O-', 'Atenção');
+
+-- Permissões de tabela (ver permissoes.sql)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
